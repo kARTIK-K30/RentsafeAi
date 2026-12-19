@@ -1,0 +1,439 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated tenant account profile stored privately under the user's UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "userType": {
+          "type": "string",
+          "enum": ["Student", "Working Professional", "PG Resident", "Flat Tenant", "Other"],
+          "maxLength": 50
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "fullName", "email", "userType", "city", "createdAt", "updatedAt"]
+    },
+    "Property": {
+      "title": "Property",
+      "description": "Rental accommodation registered by a tenant.",
+      "type": "object",
+      "properties": {
+        "propertyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "propertyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "propertyType": {
+          "type": "string",
+          "enum": ["PG", "Hostel", "Independent Room", "Apartment", "Shared Flat", "Other"],
+          "maxLength": 40
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "state": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "pinCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 10,
+          "pattern": "^[0-9]{6}$"
+        },
+        "roomNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "landlordName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "ownerPhone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "ownerEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "ownerAddress": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "ownerNotes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "lastNotifiedAt": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "lastNotifiedRecipients": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "string", "maxLength": 200 }
+        },
+        "roommates": {
+          "type": "array",
+          "maxItems": 15,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "phone": { "type": "string", "maxLength": 30 },
+              "email": { "type": "string", "maxLength": 200 },
+              "roomOrBed": { "type": "string", "maxLength": 80 },
+              "moveInDate": { "type": "string", "maxLength": 30 },
+              "occupation": { "type": "string", "maxLength": 100 },
+              "emergencyContact": { "type": "string", "maxLength": 120 }
+            },
+            "required": ["id", "fullName"]
+          }
+        },
+        "moveInDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 30
+        },
+        "monthlyRent": {
+          "type": "number"
+        },
+        "securityDeposit": {
+          "type": "number"
+        },
+        "rooms": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["propertyId", "userId", "propertyName", "propertyType", "address", "city", "state", "pinCode", "roomNumber", "moveInDate", "rooms", "createdAt", "updatedAt"]
+    },
+    "Inspection": {
+      "title": "Inspection",
+      "description": "Room-wise move-in or move-out inspection record.",
+      "type": "object",
+      "properties": {
+        "inspectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "propertyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "inspectionType": {
+          "type": "string",
+          "enum": ["move_in", "move_out"],
+          "maxLength": 20
+        },
+        "inspectionDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 30
+        },
+        "roomDetails": {
+          "type": "array"
+        },
+        "overallNotes": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "reviewedSummary": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "completed"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["inspectionId", "userId", "propertyId", "inspectionType", "inspectionDate", "roomDetails", "overallNotes", "status", "createdAt", "updatedAt"]
+    },
+    "PhotoEvidence": {
+      "title": "PhotoEvidence",
+      "description": "Metadata and Storage reference for an uploaded inspection photograph.",
+      "type": "object",
+      "properties": {
+        "photoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "propertyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "inspectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Walls and Paint", "Doors and Windows", "Furniture", "Electrical Fittings", "Floor and Ceiling", "Bathroom and Plumbing", "Other"],
+          "maxLength": 60
+        },
+        "imageStoragePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "downloadUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "inspectionDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 30
+        },
+        "captureTimestamp": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "fileSizeBytes": {
+          "type": "number"
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/png", "image/webp"],
+          "maxLength": 30
+        },
+        "uploadedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["photoId", "userId", "propertyId", "inspectionId", "roomName", "category", "imageStoragePath", "downloadUrl", "description", "inspectionDate", "fileSizeBytes", "mimeType", "uploadedAt"]
+    },
+    "ReportRecord": {
+      "title": "ReportRecord",
+      "description": "Generated PDF report audit record linked to an inspection.",
+      "type": "object",
+      "properties": {
+        "reportId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "propertyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "inspectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reportStatus": {
+          "type": "string",
+          "enum": ["generated", "regenerated"],
+          "maxLength": 30
+        },
+        "photoCount": {
+          "type": "number"
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["reportId", "userId", "propertyId", "inspectionId", "reportStatus", "photoCount", "generatedAt"]
+    },
+    "ComparisonNote": {
+      "title": "ComparisonNote",
+      "description": "Tenant manual review explanations comparing move-in and move-out inspections.",
+      "type": "object",
+      "properties": {
+        "comparisonId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "propertyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "moveInInspectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "moveOutInspectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "explanations": {
+          "type": "object"
+        },
+        "overallExplanation": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["comparisonId", "userId", "propertyId", "moveInInspectionId", "moveOutInspectionId", "explanations", "overallExplanation", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents keyed by Firebase Auth UID."
+    },
+    "/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/Property" },
+      "description": "Rental properties registered by authenticated tenants."
+    },
+    "/inspections/{inspectionId}": {
+      "schema": { "$ref": "#/entities/Inspection" },
+      "description": "Move-in and move-out inspection checklists linked to properties."
+    },
+    "/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/PhotoEvidence" },
+      "description": "Inspection photograph metadata pointing to Firebase Storage paths."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ReportRecord" },
+      "description": "Generated PDF report audit trail for inspections."
+    },
+    "/comparisons/{comparisonId}": {
+      "schema": { "$ref": "#/entities/ComparisonNote" },
+      "description": "Tenant manual review explanations for move-in vs move-out comparisons."
+    }
+  }
+}

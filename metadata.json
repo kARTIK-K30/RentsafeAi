@@ -1,0 +1,10 @@
+{
+  "name": "RentSafe",
+  "description": "Digital rental property inspection and documentation platform for tenants to record move-in and move-out conditions, store photographic evidence, compare reports, and generate PDF inspection records.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,307 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function ownsProperty(propertyId) {
+      return exists(/databases/$(database)/documents/properties/$(propertyId))
+        && get(/databases/$(database)/documents/properties/$(propertyId)).data.userId == request.auth.uid;
+    }
+
+    function ownsInspection(inspectionId) {
+      return exists(/databases/$(database)/documents/inspections/$(inspectionId))
+        && get(/databases/$(database)/documents/inspections/$(inspectionId)).data.userId == request.auth.uid;
+    }
+
+    // Entity validation blueprints
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'userType', 'city', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'phone', 'userType', 'city', 'state', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && data.userType is string && data.userType in ['Student', 'Working Professional', 'PG Resident', 'Flat Tenant', 'Other']
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 100
+        && (!('state' in data) || (data.state is string && data.state.size() <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoommate(rm) {
+      return rm is map
+        && rm.keys().hasAll(['id', 'fullName'])
+        && rm.keys().hasOnly(['id', 'fullName', 'phone', 'email', 'roomOrBed', 'moveInDate', 'occupation', 'emergencyContact'])
+        && isValidId(rm.id)
+        && rm.fullName is string && rm.fullName.size() >= 1 && rm.fullName.size() <= 120
+        && (!('phone' in rm) || (rm.phone is string && rm.phone.size() <= 30))
+        && (!('email' in rm) || (rm.email is string && rm.email.size() <= 200))
+        && (!('roomOrBed' in rm) || (rm.roomOrBed is string && rm.roomOrBed.size() <= 80))
+        && (!('moveInDate' in rm) || (rm.moveInDate is string && rm.moveInDate.size() <= 30))
+        && (!('occupation' in rm) || (rm.occupation is string && rm.occupation.size() <= 100))
+        && (!('emergencyContact' in rm) || (rm.emergencyContact is string && rm.emergencyContact.size() <= 120));
+    }
+
+    function isValidProperty(data, propertyId) {
+      return data.keys().hasAll(['propertyId', 'userId', 'propertyName', 'propertyType', 'address', 'city', 'state', 'pinCode', 'roomNumber', 'moveInDate', 'rooms', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['propertyId', 'userId', 'propertyName', 'propertyType', 'address', 'city', 'state', 'pinCode', 'roomNumber', 'landlordName', 'ownerPhone', 'ownerEmail', 'ownerAddress', 'ownerNotes', 'lastNotifiedAt', 'lastNotifiedRecipients', 'roommates', 'moveInDate', 'monthlyRent', 'securityDeposit', 'rooms', 'createdAt', 'updatedAt'])
+        && isValidId(data.propertyId)
+        && data.propertyId == propertyId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.propertyName is string && data.propertyName.size() >= 1 && data.propertyName.size() <= 140
+        && data.propertyType is string && data.propertyType in ['PG', 'Hostel', 'Independent Room', 'Apartment', 'Shared Flat', 'Other']
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 300
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 100
+        && data.state is string && data.state.size() >= 1 && data.state.size() <= 100
+        && data.pinCode is string && data.pinCode.size() >= 6 && data.pinCode.size() <= 10 && data.pinCode.matches('^[0-9]{6}$')
+        && data.roomNumber is string && data.roomNumber.size() >= 1 && data.roomNumber.size() <= 50
+        && (!('landlordName' in data) || (data.landlordName is string && data.landlordName.size() <= 120))
+        && (!('ownerPhone' in data) || (data.ownerPhone is string && data.ownerPhone.size() <= 30))
+        && (!('ownerEmail' in data) || (data.ownerEmail is string && data.ownerEmail.size() <= 200))
+        && (!('ownerAddress' in data) || (data.ownerAddress is string && data.ownerAddress.size() <= 300))
+        && (!('ownerNotes' in data) || (data.ownerNotes is string && data.ownerNotes.size() <= 500))
+        && (!('lastNotifiedAt' in data) || (data.lastNotifiedAt is string && data.lastNotifiedAt.size() <= 60))
+        && (!('lastNotifiedRecipients' in data) || (data.lastNotifiedRecipients is list && data.lastNotifiedRecipients.size() <= 16 && (data.lastNotifiedRecipients.size() == 0 || (data.lastNotifiedRecipients[0] is string && data.lastNotifiedRecipients[0].size() <= 200))))
+        && (!('roommates' in data) || (data.roommates is list && data.roommates.size() <= 15 && (data.roommates.size() == 0 || isValidRoommate(data.roommates[0]))))
+        && data.moveInDate is string && data.moveInDate.size() >= 8 && data.moveInDate.size() <= 30
+        && (!('monthlyRent' in data) || ((data.monthlyRent is int || data.monthlyRent is float) && data.monthlyRent >= 0 && data.monthlyRent <= 10000000))
+        && (!('securityDeposit' in data) || ((data.securityDeposit is int || data.securityDeposit is float) && data.securityDeposit >= 0 && data.securityDeposit <= 50000000))
+        && data.rooms is list && data.rooms.size() >= 1 && data.rooms.size() <= 20
+        && data.rooms[0] is string && data.rooms[0].size() >= 1 && data.rooms[0].size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInspection(data, inspectionId) {
+      return data.keys().hasAll(['inspectionId', 'userId', 'propertyId', 'inspectionType', 'inspectionDate', 'roomDetails', 'overallNotes', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['inspectionId', 'userId', 'propertyId', 'inspectionType', 'inspectionDate', 'roomDetails', 'overallNotes', 'reviewedSummary', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.inspectionId)
+        && data.inspectionId == inspectionId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.propertyId)
+        && data.inspectionType is string && data.inspectionType in ['move_in', 'move_out']
+        && data.inspectionDate is string && data.inspectionDate.size() >= 8 && data.inspectionDate.size() <= 30
+        && data.roomDetails is list && data.roomDetails.size() >= 1 && data.roomDetails.size() <= 20
+        && data.roomDetails[0] is map
+        && data.overallNotes is string && data.overallNotes.size() <= 4000
+        && (!('reviewedSummary' in data) || (data.reviewedSummary is string && data.reviewedSummary.size() <= 5000))
+        && data.status is string && data.status in ['draft', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPhoto(data, photoId) {
+      return data.keys().hasAll(['photoId', 'userId', 'propertyId', 'inspectionId', 'roomName', 'category', 'imageStoragePath', 'downloadUrl', 'description', 'inspectionDate', 'fileSizeBytes', 'mimeType', 'uploadedAt'])
+        && data.keys().hasOnly(['photoId', 'userId', 'propertyId', 'inspectionId', 'roomName', 'category', 'imageStoragePath', 'downloadUrl', 'description', 'inspectionDate', 'captureTimestamp', 'fileSizeBytes', 'mimeType', 'uploadedAt'])
+        && isValidId(data.photoId)
+        && data.photoId == photoId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.propertyId)
+        && isValidId(data.inspectionId)
+        && data.roomName is string && data.roomName.size() >= 1 && data.roomName.size() <= 100
+        && data.category is string && data.category in ['Walls and Paint', 'Doors and Windows', 'Furniture', 'Electrical Fittings', 'Floor and Ceiling', 'Bathroom and Plumbing', 'Other']
+        && data.imageStoragePath is string && data.imageStoragePath.size() >= 1 && data.imageStoragePath.size() <= 500
+        && data.downloadUrl is string && data.downloadUrl.size() >= 1 && data.downloadUrl.size() <= 2000
+        && data.description is string && data.description.size() <= 500
+        && data.inspectionDate is string && data.inspectionDate.size() >= 8 && data.inspectionDate.size() <= 30
+        && (!('captureTimestamp' in data) || (data.captureTimestamp is string && data.captureTimestamp.size() <= 60))
+        && (data.fileSizeBytes is int || data.fileSizeBytes is float) && data.fileSizeBytes > 0 && data.fileSizeBytes <= 10485760
+        && data.mimeType is string && data.mimeType in ['image/jpeg', 'image/png', 'image/webp']
+        && data.uploadedAt is timestamp;
+    }
+
+    function isValidReport(data, reportId) {
+      return data.keys().hasAll(['reportId', 'userId', 'propertyId', 'inspectionId', 'reportStatus', 'photoCount', 'generatedAt'])
+        && data.keys().hasOnly(['reportId', 'userId', 'propertyId', 'inspectionId', 'reportStatus', 'photoCount', 'generatedAt'])
+        && isValidId(data.reportId)
+        && data.reportId == reportId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.propertyId)
+        && isValidId(data.inspectionId)
+        && data.reportStatus is string && data.reportStatus in ['generated', 'regenerated']
+        && (data.photoCount is int || data.photoCount is float) && data.photoCount >= 0 && data.photoCount <= 500
+        && data.generatedAt is timestamp;
+    }
+
+    function isValidComparison(data, comparisonId) {
+      return data.keys().hasAll(['comparisonId', 'userId', 'propertyId', 'moveInInspectionId', 'moveOutInspectionId', 'explanations', 'overallExplanation', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['comparisonId', 'userId', 'propertyId', 'moveInInspectionId', 'moveOutInspectionId', 'explanations', 'overallExplanation', 'createdAt', 'updatedAt'])
+        && isValidId(data.comparisonId)
+        && data.comparisonId == comparisonId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.propertyId)
+        && isValidId(data.moveInInspectionId)
+        && isValidId(data.moveOutInspectionId)
+        && data.explanations is map
+        && data.overallExplanation is string && data.overallExplanation.size() <= 4000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection: users (PII strictly restricted to owner; listing denied)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'phone', 'userType', 'city', 'state', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Collection: properties
+    match /properties/{propertyId} {
+      allow get: if isSignedIn() && isValidId(propertyId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(propertyId)
+        && isValidProperty(incoming(), propertyId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(propertyId)
+        && isValidProperty(incoming(), propertyId)
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().propertyId == existing().propertyId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['propertyName', 'propertyType', 'address', 'city', 'state', 'pinCode', 'roomNumber', 'landlordName', 'ownerPhone', 'ownerEmail', 'ownerAddress', 'ownerNotes', 'lastNotifiedAt', 'lastNotifiedRecipients', 'roommates', 'moveInDate', 'monthlyRent', 'securityDeposit', 'rooms', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(propertyId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection: inspections
+    match /inspections/{inspectionId} {
+      allow get: if isSignedIn() && isValidId(inspectionId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(inspectionId)
+        && isValidInspection(incoming(), inspectionId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsProperty(incoming().propertyId);
+      allow update: if isSignedIn()
+        && isValidId(inspectionId)
+        && isValidInspection(incoming(), inspectionId)
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().inspectionId == existing().inspectionId
+        && incoming().propertyId == existing().propertyId
+        && incoming().inspectionType == existing().inspectionType
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status == 'draft'
+        && (
+          // Action: Edit draft checklist and summary
+          (incoming().status == 'draft' && incoming().diff(existing()).affectedKeys().hasOnly(['inspectionDate', 'roomDetails', 'overallNotes', 'reviewedSummary', 'updatedAt'])) ||
+          // Action: Finalize inspection record
+          (incoming().status == 'completed' && incoming().diff(existing()).affectedKeys().hasOnly(['inspectionDate', 'roomDetails', 'overallNotes', 'reviewedSummary', 'status', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(inspectionId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection: photos
+    match /photos/{photoId} {
+      allow get: if isSignedIn() && isValidId(photoId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(photoId)
+        && isValidPhoto(incoming(), photoId)
+        && incoming().uploadedAt == request.time
+        && ownsProperty(incoming().propertyId)
+        && ownsInspection(incoming().inspectionId);
+      allow update: if isSignedIn()
+        && isValidId(photoId)
+        && isValidPhoto(incoming(), photoId)
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().photoId == existing().photoId
+        && incoming().propertyId == existing().propertyId
+        && incoming().inspectionId == existing().inspectionId
+        && incoming().uploadedAt == existing().uploadedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['roomName', 'category', 'description']);
+      allow delete: if isSignedIn() && isValidId(photoId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection: reports
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(reportId)
+        && isValidReport(incoming(), reportId)
+        && incoming().generatedAt == request.time
+        && ownsProperty(incoming().propertyId)
+        && ownsInspection(incoming().inspectionId);
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(reportId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection: comparisons
+    match /comparisons/{comparisonId} {
+      allow get: if isSignedIn() && isValidId(comparisonId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(comparisonId)
+        && isValidComparison(incoming(), comparisonId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsProperty(incoming().propertyId)
+        && ownsInspection(incoming().moveInInspectionId)
+        && ownsInspection(incoming().moveOutInspectionId);
+      allow update: if isSignedIn()
+        && isValidId(comparisonId)
+        && isValidComparison(incoming(), comparisonId)
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().comparisonId == existing().comparisonId
+        && incoming().propertyId == existing().propertyId
+        && incoming().moveInInspectionId == existing().moveInInspectionId
+        && incoming().moveOutInspectionId == existing().moveOutInspectionId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['explanations', 'overallExplanation', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(comparisonId) && existing().userId == request.auth.uid;
+    }
+  }
+}
